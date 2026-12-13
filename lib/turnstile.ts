@@ -7,10 +7,12 @@ export async function verifyTurnstileToken(
   token: string | null | undefined,
   remoteIp?: string
 ): Promise<{ success: boolean; errorCodes?: string[] }> {
-  // Use user-defined secret key or production Turnstile secret
-  const secretKey =
-    process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY ||
-    "0x4AAAAAACFrWTF-THuaCOhsNs4Yu4MVink";
+  const secretKey = process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY;
+
+  if (!secretKey) {
+    console.error("[Turnstile] CLOUDFLARE_TURNSTILE_SECRET_KEY is not configured.");
+    return { success: false, errorCodes: ["missing-input-secret"] };
+  }
 
   if (!token) {
     return { success: false, errorCodes: ["missing-input-response"] };

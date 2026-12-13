@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { DiscordBot } from "@/lib/botsData";
 import { CheckCircle2, Server, Star, Plus, ExternalLink, Bot } from "lucide-react";
+import { safeHref } from "@/lib/urlValidation";
 
 interface BotCardProps {
   bot: DiscordBot;
@@ -100,7 +101,7 @@ export default function BotCard({ bot }: BotCardProps) {
       {/* Action Buttons */}
       <div className="flex items-center gap-2 mt-5 pt-4 border-t border-zinc-800/80">
         <a
-          href={bot.inviteUrl}
+          href={safeHref(bot.inviteUrl)}
           target="_blank"
           rel="noopener noreferrer"
           className="flex-1 inline-flex items-center justify-center gap-1.5 bg-discord-blurple hover:bg-discord-hover text-white px-3 py-2 rounded-xl text-xs font-semibold shadow-glow-sm hover:shadow-glow transition-all"

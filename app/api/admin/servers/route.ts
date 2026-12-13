@@ -6,6 +6,7 @@ import { getAllFallbackServers, findFallbackServer } from "@/lib/fallbackServers
 
 async function checkAdmin(session: any) {
   if (!session?.user) return false;
+  if ((session.user as any)?.banned) return false;
   const role = (session.user as any)?.role;
   return role === "ADMIN" || role === "MODERATOR";
 }
@@ -110,8 +111,8 @@ export async function GET(req: NextRequest) {
         totalPages: Math.ceil(filtered.length / limit),
       });
     }
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
 
@@ -179,8 +180,8 @@ export async function PATCH(req: NextRequest) {
     }
 
     return NextResponse.json({ success: true, server });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
 
@@ -223,7 +224,7 @@ export async function DELETE(req: NextRequest) {
     }
 
     return NextResponse.json({ success: true, message: "Server deleted" });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

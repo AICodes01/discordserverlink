@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { findFallbackServer } from "@/lib/fallbackServers";
+import { normalizeDiscordInviteUrl } from "@/lib/urlValidation";
 
 export async function POST(
   req: NextRequest,
@@ -33,14 +34,16 @@ export async function GET(
       select: { inviteUrl: true },
     });
 
-    if (server?.inviteUrl) {
-      return NextResponse.redirect(server.inviteUrl, { status: 302 });
+    const safeInvite = normalizeDiscordInviteUrl(server?.inviteUrl);
+    if (safeInvite) {
+      return NextResponse.redirect(safeInvite, { status: 302 });
     }
   } catch (err: any) {
     // Database unavailable, resolve from fallback dataset
     const fb = findFallbackServer(id);
-    if (fb?.inviteUrl) {
-      return NextResponse.redirect(fb.inviteUrl, { status: 302 });
+    const safeFbInvite = normalizeDiscordInviteUrl(fb?.inviteUrl);
+    if (safeFbInvite) {
+      return NextResponse.redirect(safeFbInvite, { status: 302 });
     }
   }
 

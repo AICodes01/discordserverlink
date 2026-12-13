@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { findFallbackServer, bumpFallbackServer } from "@/lib/fallbackServers";
+import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rateLimit";
 
 export async function POST(
   req: NextRequest,
@@ -11,7 +12,19 @@ export async function POST(
   try {
     const { id } = params;
     const session = await getServerSession(authOptions);
+    if ((session?.user as any)?.banned) {
+      return NextResponse.json({ error: "This account is suspended." }, { status: 403 });
+    }
     const userId = (session?.user as any)?.id || null;
+
+    const clientIp = getClientIpFromHeaders(req.headers);
+    const rate = checkRateLimit(`bump:${clientIp}`, 10, 10 * 60 * 1000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Too many bump requests. Please try again later." },
+        { status: 429 }
+      );
+    }
 
     // 1. Try finding server in DB, then fallback to in-memory 31k dataset
     let server: any = null;
@@ -29,6 +42,13 @@ export async function POST(
 
     if (!server) {
       return NextResponse.json({ error: "Server not found" }, { status: 404 });
+    }
+
+    if (server.status && server.status !== "APPROVED") {
+      return NextResponse.json(
+        { error: "Only approved servers can be bumped." },
+        { status: 403 }
+      );
     }
 
     // 2. Get bump cooldown setting (default 2 hours)

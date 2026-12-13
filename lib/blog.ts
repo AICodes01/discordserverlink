@@ -32,8 +32,10 @@ export function cleanPostContent(rawHtml: string): string {
 
   let html = rawHtml;
 
-  // 1. Remove Gutenberg block comments
+  // 1. Remove Gutenberg block comments & dangerous executable HTML tags
   html = html.replace(/<!--\s*\/?wp:[^>]*-->/gi, "");
+  html = html.replace(/<\s*(script|iframe|object|embed|svg|style|form|input|button|meta|base|link)\b[^>]*>[\s\S]*?<\/\s*\1\s*>/gi, "");
+  html = html.replace(/<\s*(script|iframe|object|embed|svg|style|form|input|button|meta|base|link)\b[^>]*\/?>/gi, "");
 
   // 2. Remove entire Table of Contents (ez-toc or similar)
   html = html.replace(/<div[^>]*id=["']ez-toc-container["'][\s\S]*?<\/nav>\s*<\/div>/gi, "");
@@ -43,12 +45,13 @@ export function cleanPostContent(rawHtml: string): string {
   html = html.replace(/<span[^>]*class=["']ez-toc-section-end["'][^>]*><\/span>/gi, "");
   html = html.replace(/<nav[^>]*class=["'][^"']*ez-toc[^"']*["'][\s\S]*?<\/nav>/gi, "");
 
-  // 3. Extract and normalize clean images
+  // 3. Extract and normalize clean images (allow only http/https/relative paths)
   html = html.replace(/<img[^>]+>/gi, (match) => {
     const srcMatch = match.match(/src=["']([^"']+)["']/i);
     const altMatch = match.match(/alt=["']([^"']*)["']/i);
     if (!srcMatch) return "";
-    const src = srcMatch[1];
+    const src = srcMatch[1].trim();
+    if (/^(javascript|vbscript|data):/i.test(src)) return "";
     const alt = altMatch ? altMatch[1].replace(/["']/g, "").trim() : "";
     return `<img src="${src}" alt="${alt}" loading="lazy" />`;
   });
@@ -66,16 +69,20 @@ export function cleanPostContent(rawHtml: string): string {
     if (lowerTag === "img") {
       const srcMatch = attrs.match(/src=["']([^"']+)["']/i);
       const altMatch = attrs.match(/alt=["']([^"']*)["']/i);
-      const src = srcMatch ? srcMatch[1] : "";
+      const src = srcMatch ? srcMatch[1].trim() : "";
+      if (!src || /^(javascript|vbscript|data):/i.test(src)) return "";
       const alt = altMatch ? altMatch[1].replace(/["']/g, "").trim() : "";
       return `<img src="${src}" alt="${alt}" loading="lazy" />`;
     }
 
-    // Preserve clean a (hyperlinks)
+    // Preserve clean a (hyperlinks) - block javascript:/data:/vbscript: URIs
     if (lowerTag === "a") {
       const hrefMatch = attrs.match(/href=["']([^"']+)["']/i);
       if (!hrefMatch) return "<a>";
-      const href = hrefMatch[1];
+      const href = hrefMatch[1].trim();
+      if (/^(javascript|vbscript|data):/i.test(href)) {
+        return "<a>";
+      }
       if (href.startsWith("#")) {
         return `<a href="${href}">`;
       }

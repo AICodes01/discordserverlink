@@ -18,6 +18,7 @@ import {
   Share2,
 } from "lucide-react";
 import { SITE_URL, generateBreadcrumbSchema } from "@/lib/seo";
+import { safeHref } from "@/lib/urlValidation";
 
 interface BotDetailPageProps {
   params: {
@@ -148,7 +149,7 @@ export default function BotDetailPage({ params }: BotDetailPageProps) {
           {/* Quick CTA Actions */}
           <div className="flex flex-row sm:flex-col gap-3 w-full sm:w-auto shrink-0">
             <a
-              href={bot.inviteUrl}
+              href={safeHref(bot.inviteUrl)}
               target="_blank"
               rel="noopener noreferrer"
               className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-discord-blurple hover:bg-discord-hover text-white px-6 py-3 rounded-2xl text-sm font-bold shadow-glow hover:shadow-glow-lg transition-all"
@@ -158,7 +159,7 @@ export default function BotDetailPage({ params }: BotDetailPageProps) {
             </a>
             {bot.websiteUrl && (
               <a
-                href={bot.websiteUrl}
+                href={safeHref(bot.websiteUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl text-xs font-semibold text-zinc-300 hover:text-white bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 transition-colors"
@@ -260,7 +261,7 @@ export default function BotDetailPage({ params }: BotDetailPageProps) {
 
             <div className="pt-3 border-t border-zinc-800">
               <a
-                href={bot.inviteUrl}
+                href={safeHref(bot.inviteUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-full inline-flex items-center justify-center gap-2 bg-discord-blurple hover:bg-discord-hover text-white py-3 rounded-xl text-xs font-bold shadow-glow-sm hover:shadow-glow transition-all"

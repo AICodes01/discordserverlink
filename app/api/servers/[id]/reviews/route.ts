@@ -64,6 +64,13 @@ export async function POST(
     let sessionUserId = (session?.user as any)?.id;
     const sessionEmail = session?.user?.email?.toLowerCase().trim();
 
+    if ((session?.user as any)?.banned) {
+      return NextResponse.json(
+        { error: "This account is suspended." },
+        { status: 403 }
+      );
+    }
+
     if (!sessionUserId && !sessionEmail) {
       return NextResponse.json(
         { error: "You must be logged in to leave a review" },
@@ -113,14 +120,20 @@ export async function POST(
           },
         });
       } catch (userCreateErr) {
-        console.warn("User create fallback:", userCreateErr);
-        dbUser = await prisma.user.findFirst();
+        console.warn("User create fallback failed:", userCreateErr);
       }
     }
 
-    const verifiedUserId = dbUser?.id || sessionUserId;
+    if (!dbUser || dbUser.banned) {
+      return NextResponse.json(
+        { error: dbUser?.banned ? "This account is suspended." : "Unable to verify user account." },
+        { status: dbUser?.banned ? 403 : 401 }
+      );
+    }
 
-    // 2. Ensure server exists in SQLite DB
+    const verifiedUserId = dbUser.id;
+
+    // 2. Ensure server exists in SQLite DB (owned by system/admin, NEVER by the reviewer!)
     let server: any = null;
     try {
       server = await prisma.server.findFirst({
@@ -132,22 +145,28 @@ export async function POST(
       const fallback = findFallbackServer(id);
       if (fallback) {
         try {
-          server = await prisma.server.create({
-            data: {
-              id: fallback.id || id,
-              name: fallback.name,
-              slug: fallback.slug,
-              shortDescription: fallback.shortDescription || "Discord community",
-              longDescription: fallback.longDescription || fallback.shortDescription || "",
-              inviteUrl: fallback.inviteUrl || "https://discord.gg",
-              iconUrl: fallback.iconUrl || null,
-              bannerUrl: fallback.bannerUrl || null,
-              memberCount: fallback.memberCount || 0,
-              categorySlug: fallback.categorySlug || "community",
-              ownerId: verifiedUserId,
-              status: "APPROVED",
-            },
+          const systemAdmin = await prisma.user.findFirst({
+            where: { role: "ADMIN" },
+            select: { id: true },
           });
+          if (systemAdmin) {
+            server = await prisma.server.create({
+              data: {
+                id: fallback.id || id,
+                name: fallback.name,
+                slug: fallback.slug,
+                shortDescription: fallback.shortDescription || "Discord community",
+                longDescription: fallback.longDescription || fallback.shortDescription || "",
+                inviteUrl: fallback.inviteUrl || "https://discord.gg",
+                iconUrl: fallback.iconUrl || null,
+                bannerUrl: fallback.bannerUrl || null,
+                memberCount: fallback.memberCount || 0,
+                categorySlug: fallback.categorySlug || "community",
+                ownerId: systemAdmin.id,
+                status: "APPROVED",
+              },
+            });
+          }
         } catch (serverCreateErr) {
           console.warn("Server create fallback:", serverCreateErr);
         }

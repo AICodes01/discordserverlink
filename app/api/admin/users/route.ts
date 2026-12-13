@@ -3,11 +3,14 @@ import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 
+const ALLOWED_ROLES = new Set(["USER", "MODERATOR", "ADMIN"]);
+
 export async function GET(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     const role = (session?.user as any)?.role;
-    if (role !== "ADMIN") {
+    const isBanned = (session?.user as any)?.banned;
+    if (isBanned || role !== "ADMIN") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 
@@ -32,8 +35,9 @@ export async function GET(req: NextRequest) {
     });
 
     return NextResponse.json({ users });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    console.error("Admin users GET error:", error);
+    return NextResponse.json({ error: "Failed to fetch users" }, { status: 500 });
   }
 }
 
@@ -41,27 +45,46 @@ export async function PATCH(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     const currentAdminRole = (session?.user as any)?.role;
-    if (currentAdminRole !== "ADMIN") {
+    const isBanned = (session?.user as any)?.banned;
+    if (isBanned || currentAdminRole !== "ADMIN") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 
     const { userId, role, banned } = await req.json();
 
-    if (!userId) {
+    if (!userId || typeof userId !== "string") {
       return NextResponse.json({ error: "User ID required" }, { status: 400 });
     }
 
-    const updateData: any = {};
-    if (role) updateData.role = role;
-    if (typeof banned === "boolean") updateData.banned = banned;
+    const updateData: { role?: string; banned?: boolean } = {};
+    if (role !== undefined) {
+      if (typeof role !== "string" || !ALLOWED_ROLES.has(role)) {
+        return NextResponse.json({ error: "Invalid role specified" }, { status: 400 });
+      }
+      updateData.role = role;
+    }
+    if (typeof banned === "boolean") {
+      updateData.banned = banned;
+    }
 
     const updatedUser = await prisma.user.update({
       where: { id: userId },
       data: updateData,
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        image: true,
+        username: true,
+        role: true,
+        banned: true,
+        createdAt: true,
+      },
     });
 
     return NextResponse.json({ success: true, user: updatedUser });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    console.error("Admin users PATCH error:", error);
+    return NextResponse.json({ error: "Failed to update user" }, { status: 500 });
   }
 }

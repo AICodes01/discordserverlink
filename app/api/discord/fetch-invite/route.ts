@@ -1,11 +1,37 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rateLimit";
 
 export async function POST(req: NextRequest) {
   try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user || !(session.user as any).id) {
+      return NextResponse.json(
+        { error: "Authentication required." },
+        { status: 401 }
+      );
+    }
+    if ((session.user as any).banned) {
+      return NextResponse.json(
+        { error: "This account is suspended." },
+        { status: 403 }
+      );
+    }
+
+    const clientIp = getClientIpFromHeaders(req.headers);
+    const rate = checkRateLimit(`fetch_invite:${clientIp}`, 15, 5 * 60 * 1000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Too many invite lookups. Please wait a few minutes." },
+        { status: 429 }
+      );
+    }
+
     const { inviteUrl } = await req.json();
 
-    if (!inviteUrl) {
+    if (!inviteUrl || typeof inviteUrl !== "string") {
       return NextResponse.json(
         { error: "Invite URL is required" },
         { status: 400 }
@@ -17,9 +43,9 @@ export async function POST(req: NextRequest) {
     code = code.replace(/^(https?:\/\/)?(www\.)?(discord\.gg\/|discord\.com\/invite\/)/i, "");
     code = code.split("?")[0].split("#")[0].replace(/\/+$/, "");
 
-    if (!code) {
+    if (!code || !/^[A-Za-z0-9-_]{2,64}$/.test(code)) {
       return NextResponse.json(
-        { error: "Could not extract invite code" },
+        { error: "Invalid Discord invite code format." },
         { status: 400 }
       );
     }

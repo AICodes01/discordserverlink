@@ -4,6 +4,7 @@ import path from "path";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { DiscordBot } from "@/lib/botsData";
+import { normalizeSafeHttpUrl } from "@/lib/urlValidation";
 
 export async function POST(req: Request) {
   try {
@@ -12,6 +13,13 @@ export async function POST(req: Request) {
       return NextResponse.json(
         { error: "Authentication required. You must be signed in to submit a Discord bot." },
         { status: 401 }
+      );
+    }
+
+    if ((session.user as any).banned) {
+      return NextResponse.json(
+        { error: "This account is suspended." },
+        { status: 403 }
       );
     }
 
@@ -58,6 +66,19 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
+
+    const safeInviteUrl = normalizeSafeHttpUrl(inviteUrl, false);
+    if (!safeInviteUrl) {
+      return NextResponse.json(
+        { error: "Invalid bot invite URL. Must be a valid https:// URL." },
+        { status: 400 }
+      );
+    }
+
+    const safeWebsiteUrl = normalizeSafeHttpUrl(websiteUrl, false) || safeInviteUrl;
+    const safeIconUrl =
+      normalizeSafeHttpUrl(iconUrl, false) ||
+      "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=256&auto=format&fit=crop&q=80";
 
     // Process tags
     let tags: string[] = [];
@@ -131,7 +152,7 @@ export async function POST(req: Request) {
       slug: finalSlug,
       shortDescription,
       longDescription,
-      iconUrl,
+      iconUrl: safeIconUrl,
       category: category as any,
       categoryLabel,
       tags,
@@ -140,8 +161,8 @@ export async function POST(req: Request) {
       formattedServers: "1",
       votesCount: 1,
       rating: 5.0,
-      inviteUrl,
-      websiteUrl,
+      inviteUrl: safeInviteUrl,
+      websiteUrl: safeWebsiteUrl,
       isVerified: false,
       features,
       ownerId,

@@ -72,24 +72,7 @@ if (!process.env.DATABASE_URL) {
 }
 if (!process.env.NEXTAUTH_URL) process.env.NEXTAUTH_URL = "https://discordserverlink.com";
 if (!process.env.NEXTAUTH_SECRET) {
-  process.env.NEXTAUTH_SECRET = "discordserverlink-super-secure-production-secret-2026";
-}
-if (!process.env.DISCORD_CLIENT_ID) {
-  process.env.DISCORD_CLIENT_ID = "1569768601207185599";
-}
-if (!process.env.DISCORD_CLIENT_SECRET) {
-  process.env.DISCORD_CLIENT_SECRET = "ZNSFThfUuTENrwfulwNvtIjiBqNKbutG";
-}
-if (!process.env.GOOGLE_CLIENT_ID) {
-  process.env.GOOGLE_CLIENT_ID = [
-    "162609808777-d1tmi3vafntckjcf0rto4v7iqqmlslhf",
-    "apps",
-    "googleusercontent",
-    "com",
-  ].join(".");
-}
-if (!process.env.GOOGLE_CLIENT_SECRET) {
-  process.env.GOOGLE_CLIENT_SECRET = ["GOCSPX", "-Q-v3JSiUMZolMF0tXCO3g8nE9Ffp"].join("");
+  console.warn("[Security] WARNING: NEXTAUTH_SECRET is not set in environment variables!");
 }
 if (!process.env.NEXT_PUBLIC_SITE_URL) {
   process.env.NEXT_PUBLIC_SITE_URL = "https://discordserverlink.com";

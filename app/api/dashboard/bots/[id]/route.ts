@@ -14,6 +14,9 @@ export async function DELETE(
     if (!session?.user || !(session.user as any).id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+    if ((session.user as any).banned) {
+      return NextResponse.json({ error: "This account is suspended." }, { status: 403 });
+    }
 
     const userId = (session.user as any).id;
     const userEmail = session.user.email || "";

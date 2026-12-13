@@ -396,7 +396,7 @@ export default function AddServerPage() {
             </Link>
           </div>
         </div>
-      ) : !(session?.user as any)?.hasDiscord && (session?.user as any)?.role !== "ADMIN" && (session?.user as any)?.email !== "demo@discordserverlink.com" ? (
+      ) : !(session?.user as any)?.hasDiscord && (session?.user as any)?.role !== "ADMIN" ? (
         <div className="rounded-3xl bg-gradient-to-b from-indigo-950/40 via-zinc-900 to-zinc-900 border border-indigo-500/30 p-8 sm:p-12 text-center space-y-6 shadow-2xl backdrop-blur-xl">
           <div className="w-16 h-16 rounded-3xl bg-discord-blurple/20 border border-discord-blurple/40 text-discord-blurple flex items-center justify-center mx-auto shadow-inner">
             <svg className="w-8 h-8 fill-current" viewBox="0 0 127.14 96.36">

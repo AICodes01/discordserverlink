@@ -16,6 +16,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import Link from "next/link";
+import CloudflareTurnstile from "@/components/CloudflareTurnstile";
 
 function TapluLoginForm() {
   const router = useRouter();
@@ -26,6 +27,7 @@ function TapluLoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(
     urlError === "unauthorized"
@@ -41,6 +43,11 @@ function TapluLoginForm() {
       return;
     }
 
+    if (!turnstileToken) {
+      setError("Please complete the Cloudflare verification check before signing in.");
+      return;
+    }
+
     setLoading(true);
     setError(null);
 
@@ -49,6 +56,7 @@ function TapluLoginForm() {
         redirect: false,
         email: email.trim().toLowerCase(),
         password,
+        turnstileToken,
         callbackUrl,
       });
 
@@ -183,10 +191,16 @@ function TapluLoginForm() {
               </div>
             </div>
 
+            {/* Cloudflare Bot Protection */}
+            <CloudflareTurnstile
+              onVerify={(token) => setTurnstileToken(token)}
+              onExpire={() => setTurnstileToken(null)}
+            />
+
             <div className="pt-2">
               <button
                 type="submit"
-                disabled={loading || success}
+                disabled={loading || success || !turnstileToken}
                 className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-zinc-950 font-bold text-sm transition-all shadow-lg hover:shadow-emerald-500/20 disabled:opacity-60 flex items-center justify-center gap-2"
               >
                 {loading ? (
@@ -210,7 +224,7 @@ function TapluLoginForm() {
             </div>
             <div className="flex items-center gap-2 text-[11px] text-zinc-400">
               <ShieldCheck className="w-3.5 h-3.5 text-discord-blurple shrink-0" />
-              <span>Protected against brute-force & unverified origins</span>
+              <span>Protected against brute-force (2-attempt lockout) &amp; bots</span>
             </div>
           </div>
         </div>

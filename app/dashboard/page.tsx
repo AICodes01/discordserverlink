@@ -97,6 +97,10 @@ export default async function DashboardPage() {
     redirect("/login?callbackUrl=/dashboard");
   }
 
+  if ((session.user as any)?.banned) {
+    redirect("/login?error=AccessDenied");
+  }
+
   const userId = (session.user as any).id as string;
   const userEmail = session.user.email || "";
 

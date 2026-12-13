@@ -49,15 +49,6 @@ function UserLoginForm() {
     signIn("google", { callbackUrl });
   };
 
-  const handleDemoLogin = () => {
-    setIsLoggingIn(true);
-    signIn("credentials", {
-      email: "demo@discordserverlink.com",
-      password: "demo123456",
-      callbackUrl,
-    });
-  };
-
   const getErrorMessage = () => {
     if (!error) return null;
     switch (error) {
@@ -161,18 +152,6 @@ function UserLoginForm() {
             </p>
           </div>
 
-          {/* Instant Dev / Demo Login Button for Testing */}
-          <div className="pt-1">
-            <button
-              type="button"
-              onClick={handleDemoLogin}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white text-xs font-semibold transition border border-zinc-700/60 cursor-pointer shadow-sm"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-              <span>Instant Test Login (Demo Account)</span>
-            </button>
-          </div>
-
           {/* Setup Notice if neither OAuth is fully active */}
           {hasDiscordProvider === false && (
             <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs space-y-3">
@@ -184,18 +163,6 @@ function UserLoginForm() {
                     To enable live Discord or Google login, configure their client credentials in your environment variables.
                   </p>
                 </div>
-              </div>
-
-              {/* Instant Dev / Demo Login Button */}
-              <div className="pt-1 border-t border-amber-500/20">
-                <button
-                  type="button"
-                  onClick={handleDemoLogin}
-                  className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 hover:text-white text-xs font-semibold transition border border-zinc-700"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                  <span>One-Click Dev / Demo User Login</span>
-                </button>
               </div>
             </div>
           )}

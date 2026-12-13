@@ -1,6 +1,7 @@
 "use client";
 
 import { ExternalLink } from "lucide-react";
+import { safeHref } from "@/lib/urlValidation";
 
 interface JoinButtonProps {
   serverId: string;
@@ -28,7 +29,7 @@ export default function JoinButton({
 
   return (
     <a
-      href={inviteUrl}
+      href={safeHref(inviteUrl)}
       target="_blank"
       rel="noopener noreferrer"
       onClick={handleClick}

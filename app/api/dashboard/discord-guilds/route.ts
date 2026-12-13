@@ -13,6 +13,10 @@ export async function GET(req: NextRequest) {
     }
 
     const userId = (session.user as any).id;
+    if ((session.user as any)?.banned) {
+      return NextResponse.json({ error: "Account suspended" }, { status: 403 });
+    }
+
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: {
@@ -20,38 +24,18 @@ export async function GET(req: NextRequest) {
         discordId: true,
         discordAccessToken: true,
         email: true,
+        banned: true,
       },
     });
+
+    if (user?.banned) {
+      return NextResponse.json({ error: "Account suspended" }, { status: 403 });
+    }
 
     const accessToken =
       (session.user as any)?.accessToken || user?.discordAccessToken;
 
     if (!accessToken) {
-      // Demo fallback if testing with demo credentials
-      if (user?.email === "demo@discordserverlink.com") {
-        const demoGuilds = [
-          {
-            id: "1098765432109876543",
-            name: "Cyberpunk 2077 Hangout",
-            iconUrl: "https://images.unsplash.com/photo-1542751371-adc38448a05e?w=150&auto=format&fit=crop&q=80",
-            isOwner: true,
-            canManage: true,
-            isListed: false,
-            listedServer: null,
-          },
-          {
-            id: "1098765432109876544",
-            name: "Indie Game Developers Hub",
-            iconUrl: "https://images.unsplash.com/photo-1511512578047-dfb367046420?w=150&auto=format&fit=crop&q=80",
-            isOwner: false,
-            canManage: true,
-            isListed: false,
-            listedServer: null,
-          },
-        ];
-        return NextResponse.json({ guilds: demoGuilds, isDemo: true });
-      }
-
       return NextResponse.json({
         guilds: [],
         error: "NO_DISCORD_TOKEN",

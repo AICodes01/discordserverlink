@@ -5,6 +5,7 @@ import { authOptions } from "@/lib/auth";
 import slugify from "slugify";
 import { evaluateServerModeration } from "@/lib/moderation";
 import { queryFallbackServers } from "@/lib/fallbackServers";
+import { normalizeDiscordInviteUrl, normalizeSafeHttpUrl } from "@/lib/urlValidation";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -12,8 +13,8 @@ export async function GET(req: NextRequest) {
   const category = searchParams.get("category") || "";
   const tag = searchParams.get("tag") || "";
   const sort = searchParams.get("sort") || "bumped"; // bumped, members, newest, popular
-  const limit = parseInt(searchParams.get("limit") || "24", 10);
-  const page = parseInt(searchParams.get("page") || "1", 10);
+  const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") || "24", 10) || 24));
+  const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
   const skip = (page - 1) * limit;
 
   try {
@@ -112,16 +113,23 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Verify user has connected Discord account
+    // Verify user is active and has connected Discord account
     const dbUser = await prisma.user.findUnique({
       where: { id: ownerId },
-      select: { id: true, email: true, discordId: true, discordAccessToken: true, role: true },
+      select: { id: true, email: true, discordId: true, discordAccessToken: true, role: true, banned: true },
     });
+
+    if ((session?.user as any)?.banned || dbUser?.banned) {
+      return NextResponse.json(
+        { error: "This account is suspended." },
+        { status: 403 }
+      );
+    }
 
     const isPrivileged = dbUser?.role === "ADMIN" || dbUser?.role === "MODERATOR";
     const hasDiscord = Boolean(dbUser?.discordId || dbUser?.discordAccessToken || (session?.user as any)?.hasDiscord);
 
-    if (!hasDiscord && !isPrivileged && dbUser?.email !== "demo@discordserverlink.com") {
+    if (!hasDiscord && !isPrivileged) {
       return NextResponse.json(
         {
           error: "To add and manage Discord servers, please connect your Discord account.",
@@ -145,8 +153,6 @@ export async function POST(req: NextRequest) {
       guildId,
       memberCount,
       onlineCount,
-      isVerified,
-      isPartnered,
       isNsfw,
     } = body;
 
@@ -156,6 +162,17 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
+
+    const safeInviteUrl = normalizeDiscordInviteUrl(inviteUrl);
+    if (!safeInviteUrl) {
+      return NextResponse.json(
+        { error: "Invalid invite URL. Must be a valid https://discord.gg/ or https://discord.com/invite/ link." },
+        { status: 400 }
+      );
+    }
+
+    const safeIconUrl = iconUrl ? normalizeSafeHttpUrl(iconUrl, false) : null;
+    const safeBannerUrl = bannerUrl ? normalizeSafeHttpUrl(bannerUrl, false) : null;
 
     // Check if server with this guildId already exists
     if (guildId) {
@@ -209,16 +226,16 @@ export async function POST(req: NextRequest) {
         slug,
         shortDescription,
         longDescription: longDescription || shortDescription,
-        inviteUrl,
+        inviteUrl: safeInviteUrl,
         categorySlug: categorySlug || "community",
         tags: Array.isArray(tags) ? tags.join(",") : (tags || ""),
-        iconUrl: iconUrl || null,
-        bannerUrl: bannerUrl || null,
+        iconUrl: safeIconUrl,
+        bannerUrl: safeBannerUrl,
         guildId: guildId || null,
-        memberCount: memberCount || 0,
-        onlineCount: onlineCount || 0,
-        isVerified: !!isVerified,
-        isPartnered: !!isPartnered,
+        memberCount: Math.max(0, Number(memberCount) || 0),
+        onlineCount: Math.max(0, Number(onlineCount) || 0),
+        isVerified: false,
+        isPartnered: false,
         isNsfw: !!isNsfw,
         status,
         reviewReason,

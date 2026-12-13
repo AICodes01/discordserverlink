@@ -3,6 +3,7 @@
 import { useState, useRef } from "react";
 import { UploadCloud, CheckCircle2, AlertCircle, Sparkles, Smile, X, Image as ImageIcon } from "lucide-react";
 import { EMOJI_CATEGORIES } from "@/lib/emojisData";
+import CloudflareTurnstile from "@/components/CloudflareTurnstile";
 
 export default function EmojiSubmitForm({ onEmojiSubmitted }: { onEmojiSubmitted?: () => void }) {
   const [name, setName] = useState("");
@@ -16,6 +17,7 @@ export default function EmojiSubmitForm({ onEmojiSubmitted }: { onEmojiSubmitted
   const [fileError, setFileError] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -82,6 +84,10 @@ export default function EmojiSubmitForm({ onEmojiSubmitted }: { onEmojiSubmitted
       setErrorMsg("Please select an image file to upload.");
       return;
     }
+    if (!turnstileToken) {
+      setErrorMsg("Please complete the Cloudflare verification check before submitting.");
+      return;
+    }
 
     setLoading(true);
 
@@ -98,6 +104,7 @@ export default function EmojiSubmitForm({ onEmojiSubmitted }: { onEmojiSubmitted
           submitterDiscord: submitterDiscord.trim(),
           imageData: previewUrl,
           imageExt: ext,
+          turnstileToken,
         }),
       });
 
@@ -341,6 +348,12 @@ export default function EmojiSubmitForm({ onEmojiSubmitted }: { onEmojiSubmitted
               </div>
             </div>
 
+            {/* Cloudflare Verification */}
+            <CloudflareTurnstile
+              onVerify={(token) => setTurnstileToken(token)}
+              onExpire={() => setTurnstileToken(null)}
+            />
+
             {/* Submit Action */}
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-zinc-800/80">
               <p className="text-[11px] text-zinc-400">
@@ -348,7 +361,7 @@ export default function EmojiSubmitForm({ onEmojiSubmitted }: { onEmojiSubmitted
               </p>
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || !turnstileToken}
                 className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black text-xs transition-all shadow-lg shadow-amber-500/10 disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
               >
                 <Smile className="w-3.5 h-3.5" />

@@ -22,7 +22,8 @@ export default async function AdminPage() {
   }
 
   const role = (session.user as any)?.role;
-  if (role !== "ADMIN" && role !== "MODERATOR") {
+  const isBanned = (session.user as any)?.banned;
+  if (isBanned || (role !== "ADMIN" && role !== "MODERATOR")) {
     redirect("/taplu?error=unauthorized");
   }
 
